@@ -40,16 +40,26 @@ const userSchema = mongoose.Schema(
       enum: roles,
       default: 'user',
     },
-    isEmailVerified: {
-      type: Boolean,
-      default: false,
-    },
-    otp: {
-      type: String,
-    },
-    otpExpires: {
-      type: Date,
-    },
+    // Email verification
+  emailVerificationOtp: {
+    type: String
+  },
+  emailVerificationOtpExpires: {
+    type: Date
+  },
+
+  // Forgot password
+  passwordResetOtp: {
+    type: String
+  },
+  passwordResetOtpExpires: {
+    type: Date
+  },
+
+  isEmailVerified: {
+    type: Boolean,
+    default: false
+  },
   },
   {
     timestamps: true,

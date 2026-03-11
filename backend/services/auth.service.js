@@ -90,9 +90,9 @@ const verifyEmail = async (verifyEmailToken) => {
     throw new ApiError(httpStatus.UNAUTHORIZED, 'Email verification failed');
   }
 };
-const saveOtpByEmail = async (email, otp) => {
-  const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-  const user = await User.findOneAndUpdate({ email: email }, { otp, otpExpires }, { new: true });
+const savePasswordResetOtpByEmail = async (email, passwordResetOtp) => {
+  const passwordResetOtpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  const user = await User.findOneAndUpdate({ email: email }, { passwordResetOtp, passwordResetOtpExpires }, { new: true });
   if (!user) {
     throw new Error('User not found');
   }
@@ -163,13 +163,25 @@ const googleauth = async (code) => {
     throw new ApiError(httpStatus.UNAUTHORIZED, 'Google authentication failed: ' + error.message);
   }
 };
+
+const saveOtpByEmail = async (email, emailVerificationOtp) => {
+  const emailVerificationOtpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  const user = await User.findOneAndUpdate({ email: email }, { emailVerificationOtp, emailVerificationOtpExpires }, { new: true });
+  if (!user) {
+    throw new Error('User not found');
+  }
+  return user;
+};
+
 module.exports = {
   loginUserWithEmailAndPassword,
   logout,
   refreshAuth,
   resetPassword,
   verifyEmail,
-  saveOtpByEmail,
+  savePasswordResetOtpByEmail,
   CreateNewPassword,
   googleauth,
+  savePasswordResetOtpByEmail,
+  saveOtpByEmail,
 };

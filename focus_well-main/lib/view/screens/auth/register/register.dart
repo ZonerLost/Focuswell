@@ -12,6 +12,7 @@ import 'package:focus_well/view/widget/my_button_widget.dart';
 import 'package:focus_well/view/widget/my_text_field_widget.dart';
 import 'package:focus_well/view/widget/my_text_widget.dart';
 import 'package:get/get.dart';
+import 'package:focus_well/service/auth_service.dart';
 
 class Register extends StatefulWidget {
   @override
@@ -19,18 +20,21 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterState extends State<Register> {
+  late TextEditingController _nameController;
   late TextEditingController _emailController;
   late TextEditingController _passwordController;
 
   @override
   void initState() {
     super.initState();
+    _nameController = TextEditingController();
     _emailController = TextEditingController();
     _passwordController = TextEditingController();
   }
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -60,7 +64,7 @@ class _RegisterState extends State<Register> {
               subTitle: 'Please enter the Information to get started.',
             ),
             MyTextField(
-              controller: _emailController,
+              controller: _nameController,
               labelText: 'Full name',
               hintText: 'Enter your full name',
             ),
@@ -125,8 +129,38 @@ class _RegisterState extends State<Register> {
             SizedBox(height: 24),
             MyButton(
               buttonText: 'Continue',
-              onTap: () {
-                Get.to(() => EmailVerification());
+              onTap: () async {
+                final response = await AuthService.registerUser(
+  name: _nameController.text,
+  email: _emailController.text,
+  password: _passwordController.text,
+);
+
+if (response["user"] != null) {
+
+  Get.snackbar(
+    "Success",
+    "Account created successfully",
+    backgroundColor: Colors.green,
+    colorText: Colors.white,
+  );
+
+Get.to(() => EmailVerification(
+  email: _emailController.text,
+  tokens: '${response["tokens"]["access"]["token"]}',
+));
+
+
+} else {
+
+  Get.snackbar(
+    "Error",
+    response["message"] ?? "Registration failed",
+    backgroundColor: Colors.red,
+    colorText: Colors.white,
+  );
+
+}
               },
             ),
             Padding(

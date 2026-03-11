@@ -51,14 +51,20 @@ const verifyEmail = {
 
 const verifyEmailOtp = {
   body: Joi.object().keys({
+    
+    emailVerificationOtp: Joi.string().required(),
+  }),
+};
+const verifyForgetPasswordOtp = {
+  body: Joi.object().keys({
     email: Joi.string().email().required(),
-    otp: Joi.string().required(),
+    passwordResetOtp: Joi.string().required(),
   }),
 };
 
 const forgetPasswordVerifyOtp = {
   body: Joi.object().keys({
-    otp: Joi.string().required(),
+    passwordResetOtp: Joi.string().required(),
   }),
 };
 
@@ -72,4 +78,5 @@ module.exports = {
   verifyEmail,
   verifyEmailOtp,
   forgetPasswordVerifyOtp,
+  verifyForgetPasswordOtp,
 };

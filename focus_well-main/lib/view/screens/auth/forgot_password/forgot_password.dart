@@ -1,3 +1,4 @@
+import 'package:focus_well/controllers/forget_password_controller.dart';
 import 'package:focus_well/view/screens/auth/forgot_password/otp_verification.dart';
 import 'package:focus_well/view/widget/custom_app_bar.dart';
 import 'package:flutter/material.dart';
@@ -19,19 +20,21 @@ class ForgotPassword extends StatefulWidget {
 
 class _ForgotPasswordState extends State<ForgotPassword> {
   late TextEditingController _emailController;
-  late TextEditingController _passwordController;
-
+  // late TextEditingController _passwordController;
+  final ForgotPasswordController controller = Get.put(
+    ForgotPasswordController(),
+  );
   @override
   void initState() {
     super.initState();
     _emailController = TextEditingController();
-    _passwordController = TextEditingController();
+    // _passwordController = TextEditingController();
   }
 
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
+    // _passwordController.dispose();
     super.dispose();
   }
 
@@ -60,6 +63,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
                   "Please enter your email address.\nWe'll send you a link to reset your password.",
             ),
             MyTextField(
+              controller: _emailController,
               labelText: 'Email Address',
               hintText: 'example@gmail.com',
             ),
@@ -70,7 +74,18 @@ class _ForgotPasswordState extends State<ForgotPassword> {
           child: MyButton(
             buttonText: 'Send',
             onTap: () {
-              Get.to(() => OTPVerification());
+              if (_emailController.text.isEmpty) {
+                Get.snackbar(
+                  "Error",
+                  "Please enter email",
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+
+                return;
+              }
+
+              controller.sendOtp(_emailController.text.trim());
             },
           ),
         ),

@@ -10,18 +10,23 @@ router.post('/register', validate(authValidation.register), authController.regis
 router.post('/login', validate(authValidation.login), authController.login);
 router.post('/logout', validate(authValidation.logout), authController.logout);
 router.post('/refresh-tokens', validate(authValidation.refreshTokens), authController.refreshTokens);
+//forget password with otp
 router.post('/forgot-password', validate(authValidation.forgotPassword), authController.forgotPassword);
 router.post('/forgotpasswordwithotp', validate(authValidation.forgotPassword), authController.forgotpasswordwithotp);
 router.post('/reset-password', validate(authValidation.resetPassword), authController.resetPassword);
-router.post('/send-verification-email', auth(), authController.sendVerificationEmail);
+router.post('/verify-email-forget-password-otp', validate(authValidation.verifyForgetPasswordOtp), authController.verifyEmailOtpForgetPassword);
+// router.post('/resend-verification-email-otp')
+//send verification email with otp
+router.post('/resend-verification-email', auth(), authController.sendVerificationEmailotp);
 router.post('/verify-email', validate(authValidation.verifyEmail), authController.verifyEmail);
-router.post('/verify-email-otp', validate(authValidation.verifyEmailOtp), authController.verifyEmailOtp);
+router.post('/verify-email-otp',auth(), validate(authValidation.verifyEmailOtp), authController.verifyEmailOtp);
+
 router.post('/forget-password-email-otp', validate(authValidation.forgetPasswordVerifyOtp), authController.ForgetPasswordverifyOTP);
 router.post('/createnew-passwords', auth(), authController.CreateNewPassword);
 
 router.get('/google/callback', authController.googleCallback);
 router.post('/google/callback', authController.googleCallback);
-
+router.get('/google', authController.googleLogin);
 module.exports = router;
 
 /**

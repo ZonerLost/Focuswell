@@ -11,6 +11,7 @@ import 'package:focus_well/view/widget/heading_widget.dart';
 import 'package:focus_well/view/widget/my_button_widget.dart';
 import 'package:focus_well/view/widget/my_text_field_widget.dart';
 import 'package:focus_well/view/widget/my_text_widget.dart';
+import 'package:focus_well/service/auth_service.dart';
 import 'package:get/get.dart';
 
 class Login extends StatefulWidget {
@@ -102,8 +103,31 @@ class _LoginState extends State<Login> {
             SizedBox(height: 24),
             MyButton(
               buttonText: 'Login',
-              onTap: () {
-                Get.to(() => BottomNavBar());
+              onTap: () async {
+                try {
+                  final response = await AuthService.loginUser(
+                    email: _emailController.text.trim(),
+                    password: _passwordController.text.trim(),
+                  );
+
+                  if (response["user"] != null) {
+                    Get.snackbar(
+                      "Success",
+                      "Login successful",
+                      backgroundColor: Colors.green,
+                      colorText: Colors.white,
+                    );
+
+                    Get.offAll(() => BottomNavBar());
+                  }
+                } catch (e) {
+                  Get.snackbar(
+                    "Error",
+                    e.toString(),
+                    backgroundColor: Colors.red,
+                    colorText: Colors.white,
+                  );
+                }
               },
             ),
             Padding(
@@ -123,30 +147,100 @@ class _LoginState extends State<Login> {
               ),
             ),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: List.generate(3, (index) {
-                final images = [
-                  Assets.imagesGoogle,
-                  Assets.imagesApple,
-                  Assets.imagesFacebook,
-                ];
-                return Container(
-                  height: 48,
-                  width: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: kTertiaryColor.withValues(alpha: .2),
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Image.asset(images[index], fit: BoxFit.cover),
-                );
-              }),
+  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+  children: [
+
+    /// GOOGLE LOGIN
+    GestureDetector(
+      onTap: () async {
+        try {
+
+          final result = await AuthService.loginWithGoogle();
+
+          if (result != null) {
+
+            final uri = Uri.parse(result);
+            final token = uri.queryParameters['token'];
+
+            if (token != null) {
+
+              Get.snackbar(
+                "Success",
+                "Google login successful",
+                backgroundColor: Colors.green,
+                colorText: Colors.white,
+              );
+
+              Get.offAll(() => BottomNavBar());
+
+            }
+
+          }
+
+        } catch (e) {
+
+          Get.snackbar(
+            "Error",
+            e.toString(),
+            backgroundColor: Colors.red,
+            colorText: Colors.white,
+          );
+
+        }
+      },
+      child: Container(
+        height: 48,
+        width: 48,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: kTertiaryColor.withValues(alpha: .2),
+              blurRadius: 4,
+              offset: Offset(0, 2),
             ),
+          ],
+        ),
+        child: Image.asset(Assets.imagesGoogle),
+      ),
+    ),
+
+    /// APPLE (placeholder)
+    Container(
+      height: 48,
+      width: 48,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: kTertiaryColor.withValues(alpha: .2),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Image.asset(Assets.imagesApple),
+    ),
+
+    /// FACEBOOK (placeholder)
+    Container(
+      height: 48,
+      width: 48,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: kTertiaryColor.withValues(alpha: .2),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Image.asset(Assets.imagesFacebook),
+    ),
+
+  ],
+),
             SizedBox(height: 20),
             Wrap(
               alignment: WrapAlignment.center,

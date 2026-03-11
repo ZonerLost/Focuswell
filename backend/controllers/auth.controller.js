@@ -4,11 +4,18 @@ const { authService, userService, tokenService, emailService } = require('../ser
 
 
 const generateOtp = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return Math.floor(10009 + Math.random() * 90000).toString();
 };
+
+
 
 const register = catchAsync(async (req, res) => {
   const user = await userService.createUser(req.body);
+  const emailVerificationOtp = generateOtp();
+
+  await authService.saveOtpByEmail(user.email, emailVerificationOtp);
+
+  await emailService.sendVerificationEmaiotp(user.email, emailVerificationOtp);
   const tokens = await tokenService.generateAuthTokens(user);
   res.status(201).send({ user, tokens });
 });
@@ -52,44 +59,43 @@ const verifyEmail = catchAsync(async (req, res) => {
   res.status(204).send();
 });
 
-const verifyEmailOtp = catchAsync(async (req, res) => {
-  const { email, otp } = req.body;
+const verifyEmailOtpForgetPassword = catchAsync(async (req, res) => {
+  const { email, passwordResetOtp } = req.body;
   const user = await userService.getUserByEmail(email);
   if (!user) {
     return res.status(404).send({ message: 'User not found' });
   }
-  if (user.otp === otp && user.otpExpires > Date.now()) {
-    user.isEmailVerified = true;
-    user.otp = undefined;
-    user.otpExpires = undefined;
+  if (user.passwordResetOtp === passwordResetOtp && user.passwordResetOtpExpires > Date.now()) {
+    user.passwordResetOtp = undefined;
+    user.passwordResetOtpExpires = undefined;
     await user.save();
     const tokens = await tokenService.generateAuthTokens(user);
-    return res.send({ message: 'Email verified successfully', user, tokens });
+    return res.send({ message: 'Password reset otp verified successfully', user, tokens });
   }
   return res.status(400).send({ message: 'Invalid or expired OTP' });
 });
 
 const ForgetPasswordverifyOTP = catchAsync(async (req, res) => {
-  const { otp } = req.body;
+  const { passwordResetOtp } = req.body;
 
-  if (!otp) {
-    return res.status(400).json({ message: 'OTP is required' });
+  if (!passwordResetOtp) {
+    return res.status(400).json({ message: 'Password reset OTP is required' });
   }
 
   // Find user by OTP and check expiry
-  const user = await userService.getUserByOtp(otp);
+  const user = await userService.getUserByPasswordResetOtp(passwordResetOtp);
 
   if (!user) {
     return res.status(404).json({ message: 'Invalid or expired OTP' });
   }
 
-  if (user.otpExpires < Date.now()) {
-    return res.status(400).json({ message: 'OTP has expired' });
+  if (user.passwordResetOtpExpires < Date.now()) {
+    return res.status(400).json({ message: 'Password reset OTP has expired' });
   }
 
   // Clear OTP after successful verification
-  user.otp = null;
-  user.otpExpires = null;
+  user.passwordResetOtp = null;
+  user.passwordResetOtpExpires = null;
   await user.save();
 
   // Generate a token for the user (e.g., a short-lived JWT)
@@ -103,21 +109,27 @@ const ForgetPasswordverifyOTP = catchAsync(async (req, res) => {
 });
 const forgotpasswordwithotp = catchAsync(async (req, res) => {
   const { email } = req.body;
-  
+
   if (!email) {
     return res.status(400).json({ message: 'Email is required' });
   }
-  
-  // Verify user exists
+
   const user = await userService.getUserByEmail(email);
+
   if (!user) {
     return res.status(404).json({ message: 'User not found' });
   }
-  
-  const otp = generateOtp();
-  await authService.saveOtpByEmail(email, otp);
-  await emailService.sendEmail(email, 'Password Reset OTP', `Your OTP for password reset is: ${otp}`);
-  res.send({ message: 'Password reset OTP sent successfully' });
+
+  const passwordResetOtp = generateOtp();
+
+  await authService.savePasswordResetOtpByEmail(email, passwordResetOtp);
+
+  await emailService.sendResetPasswordEmail(email, passwordResetOtp);
+
+  res.status(200).json({
+    success: true,
+    message: 'Password reset OTP sent successfully',
+  });
 });
 const CreateNewPassword = catchAsync(async (req, res) => {
   const userId = req.user.id;
@@ -153,9 +165,51 @@ const googleCallback = catchAsync(async (req, res) => {
     return res.status(400).json({ message: 'Google auth code is required' });
   }
   const result = await authService.googleauth(code);
-  res.status(200).json(result);
+  res.redirect(`focuswell://callback?token=${result.token}`);
 });
 
+const sendVerificationEmailotp = catchAsync(async (req, res) => {
+  const user = req.user;
+
+  const emailVerificationOtp = generateOtp();
+
+  await authService.saveOtpByEmail(user.email, emailVerificationOtp);
+
+  await emailService.sendVerificationEmaiotp(user.email, emailVerificationOtp);
+
+  res.status(200).json({
+    success: true,
+    message: 'Verification OTP sent successfully',
+  });
+});
+
+const verifyEmailOtp = catchAsync(async (req, res) => {
+  const { emailVerificationOtp } = req.body;
+  const user = await userService.getUserById(req.user.id);
+
+  if (!user) {
+    return res.status(404).json({ message: 'User not found' });
+  }
+
+  if (user.emailVerificationOtp === emailVerificationOtp && user.emailVerificationOtpExpires > Date.now()) {
+    user.isEmailVerified = true;
+    user.emailVerificationOtp = undefined;
+    user.emailVerificationOtpExpires = undefined;
+    await user.save();
+    return res.status(200).json({ message: 'Email verification OTP verified successfully', user });
+  }
+  return res.status(400).json({ message: 'Invalid or expired OTP' });
+});
+const googleLogin = async (req, res) => {
+  const redirectUrl =
+    "https://accounts.google.com/o/oauth2/v2/auth" +
+    "?client_id=" + process.env.GOOGLE_CLIENT_ID +
+    "&redirect_uri=" + process.env.GOOGLE_CALLBACK_URL +
+    "&response_type=code" +
+    "&scope=profile email";
+
+  res.redirect(redirectUrl);
+};
 module.exports = {
   register,
   login,
@@ -169,6 +223,8 @@ module.exports = {
   ForgetPasswordverifyOTP,
   forgotpasswordwithotp,
   CreateNewPassword,
-  googlelogin,
+  googleLogin,
   googleCallback,
+  sendVerificationEmailotp,
+  verifyEmailOtpForgetPassword,
 };

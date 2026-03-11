@@ -1,18 +1,44 @@
-import 'package:focus_well/view/screens/auth/forgot_password/reset_password.dart';
-import 'package:focus_well/view/screens/bottom_nav_bar/bottom_nav_bar.dart';
-import 'package:focus_well/view/widget/custom_app_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:focus_well/constants/app_images.dart';
-import 'package:focus_well/view/widget/heading_widget.dart';
 import 'package:get/get.dart';
 import 'package:pinput/pinput.dart';
+
 import 'package:focus_well/constants/app_colors.dart';
+import 'package:focus_well/constants/app_images.dart';
 import 'package:focus_well/constants/app_sizes.dart';
+import 'package:focus_well/controllers/auth_controller.dart';
+import 'package:focus_well/view/screens/auth/forgot_password/reset_password.dart'; // If needed; otherwise remove
+import 'package:focus_well/view/screens/bottom_nav_bar/bottom_nav_bar.dart';
+import 'package:focus_well/view/widget/custom_app_bar.dart';
+import 'package:focus_well/view/widget/heading_widget.dart';
 import 'package:focus_well/view/widget/my_button_widget.dart';
 import 'package:focus_well/view/widget/my_text_widget.dart';
 
-class EmailVerification extends StatelessWidget {
-  const EmailVerification({super.key});
+class EmailVerification extends StatefulWidget {
+  final String email;
+  final String tokens;
+
+  const EmailVerification({
+    super.key,
+    required this.email,
+    required this.tokens,
+  });
+
+  @override
+  State<EmailVerification> createState() => _EmailVerificationState();
+}
+
+class _EmailVerificationState extends State<EmailVerification> {
+  final AuthController authController = Get.put(AuthController());
+
+  String emailVerificationOtp = "";
+
+  // Dynamic email masking (e.g., h***@gmail.com)
+  String get maskedEmail {
+    final parts = widget.email.split('@');
+    if (parts.length != 2) return widget.email;
+    final local = parts[0];
+    return '${local[0]}***@${parts[1]}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +56,7 @@ class EmailVerification extends StatelessWidget {
         border: Border(bottom: BorderSide(color: kBorderColor, width: 1.0)),
       ),
     );
+
     return Container(
       height: Get.height,
       width: Get.width,
@@ -50,7 +77,7 @@ class EmailVerification extends StatelessWidget {
             AuthHeading(
               title: 'Email Verification',
               subTitle:
-                  'Enter verification code that you received at hel***@gmail.com',
+                  'Enter verification code that you received at $maskedEmail',
             ),
             Pinput(
               length: 5,
@@ -58,7 +85,7 @@ class EmailVerification extends StatelessWidget {
               defaultPinTheme: defaultPinTheme,
               focusedPinTheme: defaultPinTheme.copyWith(
                 decoration: defaultPinTheme.decoration!.copyWith(
-                  color: kSecondaryColor.withValues(alpha: 0.1),
+                  color: kSecondaryColor.withOpacity(0.1),
                   border: Border.all(color: kSecondaryColor),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -70,7 +97,7 @@ class EmailVerification extends StatelessWidget {
               ),
               submittedPinTheme: defaultPinTheme.copyWith(
                 decoration: defaultPinTheme.decoration!.copyWith(
-                  color: kSecondaryColor.withValues(alpha: 0.1),
+                  color: kSecondaryColor.withOpacity(0.1),
                   border: Border.all(color: kSecondaryColor),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -82,7 +109,11 @@ class EmailVerification extends StatelessWidget {
               ),
               pinputAutovalidateMode: PinputAutovalidateMode.onSubmit,
               showCursor: true,
-              onCompleted: (pin) => print(pin),
+              onCompleted: (pin) {
+                setState(() {
+                  emailVerificationOtp = pin;
+                });
+              },
             ),
             SizedBox(height: 50),
             Wrap(
@@ -94,20 +125,36 @@ class EmailVerification extends StatelessWidget {
                   size: 16,
                   color: kQuaternaryColor,
                 ),
-                MyText(
-                  text: "Resend",
-                  size: 16,
-                  weight: FontWeight.w500,
-                  color: kSecondaryColor,
+                GestureDetector(
+                  onTap: () {
+                    authController.resendVerification(widget.email, widget.tokens);
+                  },
+                  child: MyText(
+                    text: "Resend",
+                    size: 16,
+                    weight: FontWeight.w500,
+                    color: kSecondaryColor,
+                  ),
                 ),
               ],
             ),
             SizedBox(height: 20),
-            MyButton(
-              buttonText: 'Continue',
-              onTap: () {
-                Get.to(() => BottomNavBar());
-              },
+            Obx(
+              () => MyButton(
+                buttonText: authController.isLoading.value
+                    ? "Verifying..."
+                    : "Continue",
+                onTap: () {
+                  if (emailVerificationOtp.length != 5) {
+                    Get.snackbar('Error', 'Enter a complete 5-digit OTP', backgroundColor: Colors.red, colorText: Colors.white);
+                    return;
+                  }
+                  authController.verifyEmailOtp(
+                    emailVerificationOtp: emailVerificationOtp,
+                    tokens: widget.tokens,
+                  );
+                },
+              ),
             ),
           ],
         ),

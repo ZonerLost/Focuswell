@@ -1,3 +1,4 @@
+import 'package:focus_well/controllers/otp_forget_password_controller.dart';
 import 'package:focus_well/view/screens/auth/forgot_password/reset_password.dart';
 import 'package:focus_well/view/widget/custom_app_bar.dart';
 import 'package:flutter/material.dart';
@@ -11,8 +12,21 @@ import 'package:focus_well/constants/app_sizes.dart';
 import 'package:focus_well/view/widget/my_button_widget.dart';
 import 'package:focus_well/view/widget/my_text_widget.dart';
 
-class OTPVerification extends StatelessWidget {
-  const OTPVerification({super.key});
+class OTPVerification extends StatefulWidget {
+  final String email;
+
+  const OTPVerification({super.key, required this.email});
+
+  @override
+  State<OTPVerification> createState() => _OTPVerificationState();
+}
+
+class _OTPVerificationState extends State<OTPVerification> {
+  final VerifyForgotOtpController controller = Get.put(
+    VerifyForgotOtpController(),
+  );
+
+  String enteredOtp = "";
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +64,7 @@ class OTPVerification extends StatelessWidget {
             AuthHeading(
               title: 'Forgot Password',
               subTitle:
-                  'Enter verification code that you received at hel***@gmail.com',
+                  'Enter verification code that you received at ${widget.email}',
             ),
             Pinput(
               length: 5,
@@ -82,7 +96,9 @@ class OTPVerification extends StatelessWidget {
               ),
               pinputAutovalidateMode: PinputAutovalidateMode.onSubmit,
               showCursor: true,
-              onCompleted: (pin) => print(pin),
+              onCompleted: (pin) {
+                enteredOtp = pin;
+              },
             ),
             SizedBox(height: 50),
             Wrap(
@@ -94,11 +110,16 @@ class OTPVerification extends StatelessWidget {
                   size: 16,
                   color: kQuaternaryColor,
                 ),
-                MyText(
-                  text: "Resend",
-                  size: 16,
-                  weight: FontWeight.w500,
-                  color: kSecondaryColor,
+                GestureDetector(
+                  onTap: () {
+                    controller.resendOtp(widget.email);
+                  },
+                  child: MyText(
+                    text: "Resend",
+                    size: 16,
+                    weight: FontWeight.w500,
+                    color: kSecondaryColor,
+                  ),
                 ),
               ],
             ),
@@ -106,7 +127,18 @@ class OTPVerification extends StatelessWidget {
             MyButton(
               buttonText: 'Continue',
               onTap: () {
-                Get.to(() => ResetPassword());
+                if (enteredOtp.length != 5) {
+                  Get.snackbar(
+                    "Error",
+                    "Please enter complete OTP",
+                    backgroundColor: Colors.red,
+                    colorText: Colors.white,
+                  );
+
+                  return;
+                }
+
+                controller.verifyOtp(widget.email, enteredOtp);
               },
             ),
           ],

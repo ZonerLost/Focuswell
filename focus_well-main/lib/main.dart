@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:focus_well/config/routes/routes.dart';
 import 'package:get/get.dart';
 import 'config/theme/light_theme.dart';
+import 'package:get_storage/get_storage.dart';
 
-void main() {
+void main() async {
+  await GetStorage.init();
   runApp(MyApp());
 }
 
